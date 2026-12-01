@@ -7,7 +7,7 @@
 
 #include <openssl/x509.h>
 
-#define PROCESS_ACCEPT_COUT 10
+#define PROCESS_ACCEPT_COUNT 10
 
 namespace Threader::Threads {
 
@@ -68,6 +68,53 @@ VtbmqNUkp+nIXnEM4FCOt7eYTDsYKCTzfO8D8kI0tV24s/XD9mOlVsaxw9xK+KzJ
 LuV07YZafuosoKnufUwean0=
 -----END PRIVATE KEY-----
 )STRING";
+
+
+using mutex_ptr = std::shared_ptr<std::mutex>;
+
+class SslContextHolder
+{
+protected:
+    // Отключаем копирование
+    SslContextHolder(const SslContextHolder&) = delete;
+    SslContextHolder& operator=(const SslContextHolder&) = delete;
+
+    // Отключаем перемещение
+    SslContextHolder(SslContextHolder&&) = delete;
+    SslContextHolder& operator=(SslContextHolder&&) = delete;
+
+    SslContextHolder()
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _sslServerContext = SSL_CTX_new(TLS_server_method());
+        _sslClientContext = SSL_CTX_new(TLS_client_method());
+    }
+
+public:
+    SSL_CTX *sslServerContext()
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _sslServerContext;
+    }
+
+    SSL_CTX *sslClientContext()
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _sslClientContext;
+    }
+
+    static SslContextHolder *instance()
+    {
+        static SslContextHolder instance;
+        return &instance;
+    }
+
+private:
+    std::mutex _mutex;
+    SSL_CTX *_sslServerContext;
+    SSL_CTX *_sslClientContext;
+};
+
 
 HandlerSslSocket::HandlerSslSocket(HandlerDataConsumer *consumer,
                                    const std::string &host,
@@ -463,7 +510,7 @@ bool HandlerSslSocket::process(const pollfd &event)
             // хендшейк не завершён: клиент ещё шлёт данные, ждём следующий
             // POLLIN. Лимит попыток — защита от зацикливания/атаки
             // «вечно недокрученный хендшейк» (референс: processAccept)
-            if (++_acceptCounter > PROCESS_ACCEPT_COUT)
+            if (++_acceptCounter > PROCESS_ACCEPT_COUNT)
             {
                 doError(ETIMEDOUT);
                 return false;
@@ -506,7 +553,6 @@ bool HandlerSslSocket::process(const pollfd &event)
                     setsockopt(d, SOL_TCP, TCP_USER_TIMEOUT, &aliveTimeout, sizeof(aliveTimeout));
                     if (socketType() == TcpSocketType::Client)
                     {
-                        // TODO: пока оставить, Т!
                         if (!SocketUtils::setBlockingMode(d, true))
                         {
                             doError(SocketUtils::lastError());
@@ -707,7 +753,6 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress, c
     // получение информации об удаленном хосте
     int callResult = getaddrinfo(ipAddress.c_str(),
                                  std::to_string(port).c_str(),
-                                 //                                 QString::number(port).toLocal8Bit().constData(),
                                  &hints,
                                  &addr_result);
     if (callResult != 0)
@@ -724,19 +769,6 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress, c
         freeaddrinfo(addr_result);
         return INVALID_DESCRIPTOR;
     }
-
-    // перевод сокета в неблокирующий режим
-    // TODO: пока оставить, Т!
-    // !!! Перенесено в функцию process (), так как при TLS/SSL не сработает при неблокирующем
-    //    callResult = 0;
-    //    callResult = fcntl (result, F_SETFL, O_NONBLOCK);
-    //    if (callResult != 0)
-    //    {
-    //        errorCode = lastError ();
-    //        closeSocket (result);
-    //        freeaddrinfo (addr_result);
-    //        return INVALID_DESCRIPTOR;
-    //    }
 
     // установка таймаутов на время ожидания при передаче сообщения об ошибке
     timespec t;
@@ -792,26 +824,21 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress, c
 
 void HandlerSslSocket::sslInitialize()
 {
-    static bool initialized = false;
-    if (!initialized)
-    {
-        static std::once_flag once;
-        std::call_once(once, []() {
-            OPENSSL_init_ssl(OPENSSL_INIT_LOAD_SSL_STRINGS | OPENSSL_INIT_LOAD_CRYPTO_STRINGS
-                                 | OPENSSL_INIT_ADD_ALL_CIPHERS | OPENSSL_INIT_ADD_ALL_DIGESTS,
-                             nullptr);
-            OpenSSL_add_all_algorithms();
-            SSL_load_error_strings();
-            ERR_load_crypto_strings();
-        });
-        initialized = true;
-    }
+    static std::once_flag once;
+    std::call_once(once, []() {
+        OPENSSL_init_ssl(OPENSSL_INIT_LOAD_SSL_STRINGS | OPENSSL_INIT_LOAD_CRYPTO_STRINGS
+                             | OPENSSL_INIT_ADD_ALL_CIPHERS | OPENSSL_INIT_ADD_ALL_DIGESTS,
+                         nullptr);
+        OpenSSL_add_all_algorithms();
+        SSL_load_error_strings();
+        ERR_load_crypto_strings();
+    });
 
     switch (socketType())
     {
     case TcpSocketType::Server:
     {
-        _sslContext = SSL_CTX_new(TLS_server_method());
+        _sslContext = SslContextHolder::instance()->sslServerContext();
 
         if (!_sslContext)
             break;
@@ -868,12 +895,23 @@ void HandlerSslSocket::sslInitialize()
     }
     case TcpSocketType::Client:
     {
-        _sslContext = SSL_CTX_new(TLS_client_method());
+        _sslContext = SslContextHolder::instance()->sslClientContext();
         break;
     }
     }
 
+    if (!_sslContext)
+    {
+        doError(1, "SSL context is not initialized");
+        return;
+    }
+
     _sslInstance = SSL_new(_sslContext);
+    if (!_sslInstance)
+    {
+        doError(1, "SSL_new failed");
+        return;
+    }
 }
 
 void HandlerSslSocket::sslFinalize()
@@ -885,11 +923,7 @@ void HandlerSslSocket::sslFinalize()
         _sslInstance = nullptr;
     }
 
-    if (_sslContext)
-    {
-        SSL_CTX_free(_sslContext);
-        _sslContext = nullptr;
-    }
+    _sslContext = nullptr;
 }
 
 SSL_CTX *HandlerSslSocket::sslContext() const

@@ -99,14 +99,18 @@ static std::string format(const char * format, va_list &vl_original)
 std::string format(const char * formatString, ...);
 
 template <typename T>
-bool vtonum(const std::string &view, T& value)
+bool vtonum(const std::string &s, T& value)
 {
-    if (view.empty()) {
+    if (s.empty())
+    {
         return false;
     }
 
-    const char* first = view.data();
-    const char* last = view.data() + view.length();
+    if (s.find_first_not_of("0123456789") != std::string::npos)
+        return false;
+
+    const char* first = s.data();
+    const char* last = s.data() + s.length();
 
     std::from_chars_result res = std::from_chars(first, last, value);
 

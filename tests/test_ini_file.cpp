@@ -5,7 +5,7 @@ using namespace Threader::Utils;
 
 TEST(IniLineParameter, ParsesNameAndValue)
 {
-    IniLineParameter::Ptr param = std::make_shared<IniLineParameter>(CommentList(), nullptr);
+    IniLineParameter::Ptr param = std::make_shared<IniLineParameter>(CommentList());
     IniLineSection::Ptr section = std::make_shared<IniLineSection>(CommentList());
     param->setSection(section.get());
 
@@ -17,7 +17,7 @@ TEST(IniLineParameter, ParsesNameAndValue)
 
 TEST(IniLineParameter, LineWithoutEqualsFails)
 {
-    IniLineParameter::Ptr param = std::make_shared<IniLineParameter>(CommentList(), nullptr);
+    IniLineParameter::Ptr param = std::make_shared<IniLineParameter>(CommentList());
     IniLineSection::Ptr section = std::make_shared<IniLineSection>(CommentList());
     param->setSection(section.get());
 
@@ -50,7 +50,7 @@ TEST(IniFile, ParsesContentWithSectionAndParameter)
 // вставляется нулевая запись. После этого count("имя") == 1, и
 // sectionParameterCountByName() разыменует нулевой указатель: сегфолт.
 // Фикс: заменить operator[] на find().
-TEST(DISABLED_IniFileHash, DeleteUnknownSectionPoisonsLookup)
+TEST(IniFileHash, DeleteUnknownSectionPoisonsLookup)
 {
     IniFile ini;
     ASSERT_TRUE(ini.setValue("real", "k", "v"));
@@ -69,7 +69,7 @@ TEST(DISABLED_IniFileHash, DeleteUnknownSectionPoisonsLookup)
 
 // Тот же механизм через пустое имя: sectionDelete() пустое имя отсекает,
 // а sectionParameterDelete() — нет.
-TEST(DISABLED_IniFileHash, DeleteWithEmptySectionNamePoisonsEmptyKey)
+TEST(IniFileHash, DeleteWithEmptySectionNamePoisonsEmptyKey)
 {
     IniFile ini;
     ASSERT_TRUE(ini.setValue("real", "k", "v"));
@@ -320,4 +320,19 @@ TEST(IniFile, RoundtripThroughFileSaveAndOpen)
     EXPECT_EQ(ini.value("logging", "level", ""), "debug");
 
     ::remove(path.c_str());
+}
+
+TEST(IniFile, ReadValueDefaultParameter)
+{
+    IniFile ini;
+    EXPECT_TRUE(ini.setValue("network", "port", "a1234"));
+    EXPECT_TRUE(ini.setValue("network", "cofficient", "1234.5678"));
+
+    int defaultValue = 1;
+    auto value = ini.value("network", "port", defaultValue);
+    EXPECT_EQ(value, defaultValue);
+
+    double defaultCofficient = 1234.5678;
+    auto cofficient = ini.value("network", "cofficient", defaultCofficient);
+    EXPECT_EQ(cofficient, defaultCofficient);
 }

@@ -48,7 +48,7 @@ constexpr uint16_t kTestPort = 443;
 // а sslB остался привязан к нему.
 // До исправления: UB (ловится ASAN либо падением на SSL_get_version).
 // После исправления: тест обязан проходить.
-TEST(DISABLED_SslRefcount, DestroyingOneClientFreesContextOfAnother)
+TEST(SslRefcount, DestroyingOneClientFreesContextOfAnother)
 {
     SSL *sslB = nullptr;
     {
@@ -65,7 +65,7 @@ TEST(DISABLED_SslRefcount, DestroyingOneClientFreesContextOfAnother)
     EXPECT_NE(SSL_get_version(sslB), nullptr);
 }
 
-TEST(DISABLED_SslRefcount, DestroyingOneClientFreesContextOfAnotherExtended)
+TEST(SslRefcount, DestroyingOneClientFreesContextOfAnotherExtended)
 {
     // два клиента: конструкторы дали refcount = 2, контекст общий
     TestableSslSocket a(nullptr, "127.0.0.1", 443);
@@ -92,7 +92,7 @@ TEST(DISABLED_SslRefcount, DestroyingOneClientFreesContextOfAnotherExtended)
 // data race на _clientContextRefCount / _SSLClientContext.
 // Тест сам по себе не ассертит счётчики (они private) — ассерты TSan
 // в его логе и есть результат. Запускать сборкой build-tsan.
-TEST(DISABLED_SslRefcount, ConcurrentCreateDestroy)
+TEST(SslRefcount, ConcurrentCreateDestroy)
 {
     constexpr int kWorkers = 4;
     constexpr int kIterations = 100;
@@ -123,7 +123,7 @@ TEST(DISABLED_SslRefcount, ConcurrentCreateDestroy)
 // Наблюдаемый эффект появится при реактивации загрузки сертификатов в
 // getServerContext(). Тест фиксирует сценарий конфликта, чтобы после
 // исправления (флаг — поле экземпляра) он стал проверкой корректности.
-TEST(DISABLED_SslCerts, StaticFlagOverwrittenByLaterInstance)
+TEST(SslCerts, StaticFlagOverwrittenByLaterInstance)
 {
     TestableSslSocket external(nullptr, "127.0.0.1", 443, INVALID_DESCRIPTOR,
                                false, std::string(), std::string(),
