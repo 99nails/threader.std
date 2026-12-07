@@ -46,6 +46,9 @@ Logger::Logger(bool doConsoleOutput,
 
 #ifdef WIN32
     _consoleHandle = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    GetConsoleMode(_consoleHandle, &mode) &&
+           SetConsoleMode(_consoleHandle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 
     if (StdStringUtils::endsWith(StdStringUtils::toUpper(_logFilePrefix), ".EXE"))
     {
@@ -287,7 +290,10 @@ void Logger::printLine(const std::string &line, MessageType messageType)
         std::cout << ANSI_COLOR_RESET;
         break;
     }
-    std::cout << line << ANSI_COLOR_RESET;
+    auto l = StdStringUtils::replaceAll(line, "[", "\033[1m[");
+    l = StdStringUtils::replaceAll(l, "]", "]\033[22m");
+
+    std::cout << l << ANSI_COLOR_RESET;
 #endif
 
 #ifdef WIN32
@@ -311,7 +317,9 @@ void Logger::printLine(const std::string &line, MessageType messageType)
     if (INVALID_HANDLE_VALUE != _consoleHandle)
         SetConsoleTextAttribute(_consoleHandle, color);
 
-    std::cout << line;
+    auto l = StdStringUtils::replaceAll(line, "[", "\033[1m[");
+    l = StdStringUtils::replaceAll(l, "]", "]\033[22m");
+    std::cout << l;
 
     if (INVALID_HANDLE_VALUE != _consoleHandle)
         SetConsoleTextAttribute(_consoleHandle, 7);

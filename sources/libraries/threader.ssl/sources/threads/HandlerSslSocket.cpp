@@ -216,7 +216,7 @@ DescriptorsVector *HandlerSslSocket::events()
                 processAccept();
             else
             {
-                if (SSLInstance())
+                if (_sslInstance)
                 {
                     if (setInstanceDescriptor())
                         processAccept();
@@ -361,13 +361,13 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress,
         }
     }
 
-    if (!SSLInstance())
+    if (!_sslInstance)
     {
         doHandlerError();
         return INVALID_DESCRIPTOR;
     }
 
-    if (1 != SSL_set_fd(SSLInstance(), int(SOCKET(result))))
+    if (1 != SSL_set_fd(_sslInstance, int(SOCKET(result))))
     {
         doHandlerError();
         return INVALID_DESCRIPTOR;
@@ -388,7 +388,7 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress,
     auto lRet = connect();
     if (1 != lRet)
     {
-        auto sslError = SSL_get_error(SSLInstance(), lRet);
+        auto sslError = SSL_get_error(_sslInstance, lRet);
         if (sslError != SSL_ERROR_WANT_READ)
         {
             doHandlerError(sslError);
@@ -405,7 +405,7 @@ Descriptor HandlerSslSocket::openTcpClientSocket(const std::string &ipAddress,
 
         if (_verifyCertificate)
         {
-            auto verResult = SSL_get_verify_result(SSLInstance());
+            auto verResult = SSL_get_verify_result(_sslInstance);
             std::string verStr = X509_verify_cert_error_string(verResult);
             if (verResult != X509_V_OK)
             {
@@ -433,10 +433,10 @@ void HandlerSslSocket::processAccept()
     }
     else
     {
-        auto sslError = SSL_get_error(SSLInstance(), ret_code);
+        auto sslError = SSL_get_error(_sslInstance, ret_code);
         if (SSL_ERROR_WANT_READ == sslError || SSL_ERROR_WANT_WRITE == sslError)
         {
-            if (++_acceptCounter > PROCESS_ACCEPT_COUT)
+            if (++_acceptCounter > PROCESS_ACCEPT_COUNT)
             {
                 doHandlerError(ERROR_TIMEOUT);
                 _acceptInProcess = false;
@@ -854,19 +854,8 @@ void HandlerSslSocket::sslInitialize()
         // если использовать встроенные сертификаты
         if (!_useExtrenalCertificates)
         {
-            // формирование файлов встроенных сертификатов
-#ifdef linux
-            char certificateFileName[] = "/tmp/certificateXXXXXX";
-            auto r = mkstemp(certificateFileName);
-            (void)r;
-
-            char privateKeyFilename[] = "/tmp/privatekeyXXXXXX";
-            r = mkstemp(privateKeyFilename);
-            (void)r;
-#endif
-
-            _certificateFilename = certificateFileName;
-            _privateKeyFilename = privateKeyFilename;
+            _certificateFilename = FileUtils::temporaryFileName("certificate");
+            _privateKeyFilename = FileUtils::temporaryFileName("privatekey");
 
             auto isWritten = FileUtils::fileReplaceContent(_certificateFilename, CERRTIFICATE)
                              && FileUtils::fileReplaceContent(_privateKeyFilename, PRIVATE_KEY);

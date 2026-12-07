@@ -1,4 +1,5 @@
 #include "FileUtils.h"
+#include "StdStringUtils.h"
 #include <cstdint>
 
 #ifdef linux
@@ -385,6 +386,28 @@ std::string FileUtils::pathtoTemp()
     return buffer;
 #endif
 
+}
+
+std::string FileUtils::temporaryFileName(const std::string &mask,
+                                         const std::string &path)
+{
+    std::string pathToTemp = (StdStringUtils::trim(path).empty())
+                                 ? pathtoTemp()
+                                 : path;
+
+    if (pathToTemp.back() != DELIMITER)
+        pathToTemp += DELIMITER;
+
+#ifdef linux
+    auto result = path + mask + "XXXXXX";
+    auto r = mkstemp(result.data());
+    (void)r;
+#endif
+#ifdef WIN32
+    char result[MAX_PATH];
+    GetTempFileNameA(pathToTemp.c_str(), mask.c_str(), 0, result);
+#endif
+    return result;
 }
 
 }

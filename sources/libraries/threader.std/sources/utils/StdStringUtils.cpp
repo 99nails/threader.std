@@ -70,9 +70,9 @@ std::string StdStringUtils::ltrim(const std::string &s)
         return s;
     auto result = s;
     result.erase(result.begin(), std::find_if(result.begin(), result.end(), [](unsigned char ch)
-    {
-        return !std::isspace(ch);
-    }));
+                                              {
+                                                  return !std::isspace(ch);
+                                              }));
     return result;
 }
 
@@ -82,9 +82,9 @@ std::string StdStringUtils::rtrim(const std::string &s)
         return s;
     auto result = s;
     result.erase(std::find_if(result.rbegin(), result.rend(), [](unsigned char ch)
-    {
-        return !std::isspace(ch);
-    }).base(), result.end());
+                              {
+                                  return !std::isspace(ch);
+                              }).base(), result.end());
     return result;
 }
 
@@ -100,6 +100,24 @@ std::string StdStringUtils::appendChar(const std::string &s,
     auto result = s;
     while (utf8Length(result) < length)
         result += c;
+
+    return result;
+}
+
+std::string StdStringUtils::replaceAll(const std::string &str,
+                                       const std::string &from,
+                                       const std::string &to)
+{
+    auto result = str;
+    if (from.empty() || from == to)
+        return str;
+
+    size_t pos = 0;
+    while ((pos = result.find(from, pos)) != std::string::npos)
+    {
+        result.replace(pos, from.length(), to);
+        pos += to.length();
+    }
 
     return result;
 }

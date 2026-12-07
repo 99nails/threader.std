@@ -55,6 +55,9 @@ public:
 
     static std::string pathtoTemp();
 
+    static std::string temporaryFileName(const std::string &mask,
+                                         const std::string &path = std::string());
+
 };
 
 }
