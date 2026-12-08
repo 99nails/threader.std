@@ -23,7 +23,7 @@ MessageBase::MessageBase(const char *name)
 
 std::string MessageBase::toString()
 {
-    return format("Message <%s> created %s in thread %d",
+    return format("Message <%s> created %s in thread %i",
                   _name.c_str(),
                   DateTimeUtils::msecsSinceEpochToStdString(_created, true).c_str(),
                   _threadId);

@@ -11,9 +11,9 @@
 
 constexpr char SERVICE_TEMPLATE[] = R"STRING(
 [Unit]
-After=network-onine.target
+After=network-online.target
 Description=%s
-Wants=network-onine.target
+Wants=network-online.target
 
 [Service]
 ExecReload=/bin/kill -HUP $MAINPID

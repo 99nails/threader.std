@@ -2,3 +2,4 @@ libssl-dev
 libdbus-1-dev
 libsystemd-dev
 libudev-dev
+libgtest-dev

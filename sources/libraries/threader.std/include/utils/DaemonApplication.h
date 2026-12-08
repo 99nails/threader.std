@@ -133,12 +133,12 @@ DaemonApplication<ThreadMainType>::DaemonApplication(int argc,
 template<class ThreadMainType>
 int DaemonApplication<ThreadMainType>::run()
 {
+    if (!initialize())
+        return -1;
+
 #ifdef linux
     _systemd = 0 < sd_notify(0, format("STATUS=Service %s starting...", _serviceName.c_str()).c_str());
 #endif
-
-    if (!initialize())
-        return -1;
 
     _threadMain = new ThreadMainType(_serviceName, _description);
 
@@ -423,12 +423,13 @@ bool DaemonApplication<ThreadMainType>::parseArguments()
             _logLevel = std::stoi(logLevelString);
     }
 
-    const auto command = appInfo().commandLine().parsedCommand().command();
+    auto command = appInfo().commandLine().parsedCommand();
+    const auto commandName = command.command();
 
-    if (command == COMMAND_NAME_INSTALL)
+    if (commandName == COMMAND_NAME_INSTALL)
     {
         _install = true;
-        auto optionName = appInfo().commandLine().parsedCommand().findOption(ARG_NAME_NAME_SHORT);
+        auto optionName = command.findOption(ARG_NAME_NAME_SHORT);
         if (optionName)
             _serviceName = optionName->value();
 
@@ -436,7 +437,7 @@ bool DaemonApplication<ThreadMainType>::parseArguments()
         if (optionExecArgs)
             _serviceExecArgs = optionExecArgs->value();
     }
-    else if (command == COMMAND_NAME_UNINSTALL)
+    else if (commandName == COMMAND_NAME_UNINSTALL)
     {
         _uninstall = true;
         auto optionName = appInfo().commandLine().parsedCommand().findOption(ARG_NAME_NAME_SHORT);

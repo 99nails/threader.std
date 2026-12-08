@@ -20,6 +20,7 @@ set(CPACK_PACKAGE_VERSION_MINOR ${VER_MIN})
 set(CPACK_PACKAGE_VERSION_PATCH ${VER_PAT})
 set(CPACK_PACKAGE_CONTACT "Maxim Mazitov <99nails@gmail.com>")
 set(CPACK_PACKAGE_NAME "libthreader")
+set(CPACK_PACKAGE_VERSION ${VERSION4})
 
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Maxim Mazitov <99nails@gmail.com>")
 set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "Multithreaded applications framework library")

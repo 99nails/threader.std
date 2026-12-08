@@ -50,7 +50,7 @@ MESSAGE_TEMPLATE(111, 0, MessageType::Message,
                  "Подготовка ожидания подключений на порт [%s] выполнена успешно")
 
 MESSAGE_TEMPLATE(112, 0, MessageType::Error,
-                 "Ошибка работы с ожиданием подключений на порт [%s] - %s")
+                 "Ошибка работы с ожиданием подключений на порт [%s] - [%s]")
 
 MESSAGE_TEMPLATE(120, 0, MessageType::Attention,
                  "Запрос подключения на порт [%d] с адреса [%s]")
@@ -93,7 +93,7 @@ MESSAGE_TEMPLATE(215, 0, MessageType::Message,
                  "Передан пакет [%s] на подключение к [%s]")
 
 MESSAGE_TEMPLATE(220, 0, MessageType::Error,
-                 "Ошибка работы с подключением к [%s] - [%d] %s")
+                 "Ошибка работы с подключением к [%s] - [%d] [%s]")
 
 #undef LOG_SUBSYSTEM
 #define LOG_SUBSYSTEM "GPS"
@@ -115,7 +115,7 @@ MESSAGE_TEMPLATE(311, 0, MessageType::Attention,
                  "Подключение к устройству [%s] установлено")
 
 MESSAGE_TEMPLATE(312, 0, MessageType::Error,
-                 "Ошибка подключения к устройству [%s] - %s")
+                 "Ошибка подключения к устройству [%s] - [%s]")
 
 MESSAGE_TEMPLATE(313, 0, MessageType::Attention,
                  "Подключение к устройству [%s] закрыто")
@@ -160,7 +160,7 @@ MESSAGE_TEMPLATE(411, 0, MessageType::Attention,
                  "Подключение к устройству GPS [%s] установлено")
 
 MESSAGE_TEMPLATE(412, 0, MessageType::Error,
-                 "Ошибка подключения к устройству GPS [%s] - %s")
+                 "Ошибка подключения к устройству GPS [%s] - [%s]")
 
 MESSAGE_TEMPLATE(413, 0, MessageType::Attention,
                  "Подключение к устройству GPS [%s] закрыто")
@@ -225,7 +225,7 @@ MESSAGE_TEMPLATE(515, 7, MessageType::Message,
                  "Передан пакет [%s] на подключение к [%s]")
 
 MESSAGE_TEMPLATE(520, 7, MessageType::Error,
-                 "Ошибка работы с подключением к [%s] - [%d] %s")
+                 "Ошибка работы с подключением к [%s] - [%d] [%s]")
 
 MESSAGE_TEMPLATE(530, 0, MessageType::Attention,
                  "Получено время от сервера [%s]")
