@@ -2,6 +2,8 @@
 
 #include "FileUtils.h"
 
+#include <iostream>
+
 namespace Threader::Utils
 {
 
@@ -14,9 +16,14 @@ DaemonApplicationInfo::DaemonApplicationInfo()
 
 void DaemonApplicationInfo::setArguments(int argc, char *argv[])
 {
+    auto originalBinaryFileName = FileUtils::linkTarget(std::string("/usr/local/bin/") + argv[0]);
+
     for (int i = 0; i < argc; i++)
     {
-        _arguments.push_back(argv[i]);
+        if (0 == i && originalBinaryFileName.length() > 0)
+            _arguments.push_back(originalBinaryFileName);
+        else
+            _arguments.push_back(argv[i]);
     }
     _commandLine.setArguments(_arguments);
 

@@ -53,6 +53,7 @@ set(THREADER_SOURCES
     include/utils/FileUtils.h sources/utils/FileUtils.cpp
     include/utils/IniFile.h sources/utils/IniFile.cpp
     include/utils/Log.h sources/utils/Log.cpp
+    include/utils/Locked.h
     include/utils/Logger.h sources/utils/Logger.cpp
     include/utils/MemoryBlock.h sources/utils/MemoryBlock.cpp
     include/utils/ProcessUtils.h sources/utils/ProcessUtils.cpp

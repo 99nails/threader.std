@@ -313,6 +313,45 @@ std::string FileUtils::extractFileExtension(const std::string &fileName)
                                              : shortName.substr(pointIndex);
 }
 
+std::string FileUtils::linkTarget(const std::string &path)
+{
+#ifdef linux
+    char buffer[PATH_MAX];
+    auto bufferLength = readlink(path.c_str(), buffer, sizeof(buffer));
+    if (bufferLength < 0)
+        return "";
+
+    return std::string(buffer);
+#endif
+
+#ifdef WIN32
+    DWORD handle = CreateFile(path.c_str(),
+                              GENERIC_READ, FILE_SHARE_READ,
+                              NULL,
+                              OPEN_EXISTING,
+                              0,
+                              NULL);
+    if (handle == INVALID_HANDLE_VALUE)
+        return "";
+
+    std::string result;
+    result.resize(MAX_PATH);
+
+    if (!DeviceIoControl(handle, FSCTL_GET_REPARSE_POINT, NULL, 0, &result,
+                         result.size() * sizeof(TCHAR), NULL, NULL))
+    {
+        CloseHandle(handle);
+        return "";
+    }
+
+    CloseHandle(handle);
+    if (result.back() == '\\')
+        result.pop_back();
+    return result;
+
+#endif
+}
+
 #ifdef linux
 
 int filter_file(const struct dirent *entry) {

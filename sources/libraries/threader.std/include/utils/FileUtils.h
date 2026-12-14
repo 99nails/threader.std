@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <list>
 #include <string>
+#include <unistd.h>
 
 namespace Threader::Utils {
 
@@ -44,6 +45,8 @@ public:
     static std::string extractFileExtension(const std::string &fileName);
 
     static FilenameList scanFiles(const std::string &path);
+
+    static std::string linkTarget(const std::string& path);
 
     static constexpr char DELIMITER =
 #ifdef linux

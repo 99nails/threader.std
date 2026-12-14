@@ -57,6 +57,14 @@ ThreadBase::ThreadBase(MessageConsumer *parent,
 
     , _mutexTimeout(new std::mutex())
 {
+    static bool logThreadInitialized = false;
+    if (!logThreadInitialized)
+    {
+        _logThread = nullptr;
+        _logLevel = 9;
+        logThreadInitialized = true;
+    }
+
     _polling.setThreadName(threadName);
 }
 
