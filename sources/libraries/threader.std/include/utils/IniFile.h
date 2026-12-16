@@ -168,7 +168,7 @@ public:
     StdStringList content();
     void setContent(const StdStringList &content);
 
-    size_t sectionCount();
+    size_t sectionCount(const std::string &sectionName = std::string());
 
     std::string sectionNameByIndex(const size_t index) const;
 

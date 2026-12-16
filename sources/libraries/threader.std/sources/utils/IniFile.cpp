@@ -339,9 +339,12 @@ void IniFile::setContent(const StdStringList &content)
     parseContent();
 }
 
-size_t IniFile::sectionCount()
+size_t IniFile::sectionCount(const std::string &sectionName)
 {
-    return _sectionList.size();
+    if (sectionName.empty())
+        return _sectionList.size();
+
+    return _sectionHash.count(sectionName);
 }
 
 std::string IniFile::sectionNameByIndex(const size_t index) const
@@ -357,7 +360,7 @@ std::string IniFile::sectionNameByIndex(const size_t index) const
 size_t IniFile::sectionParameterCountByName(const std::string &sectionName) const
 {
     if (!_sectionHash.count(sectionName))
-        return size_t(-1);
+        return 0;
 
     auto section = _sectionHash.at(sectionName);
     return section->parameterCount();
